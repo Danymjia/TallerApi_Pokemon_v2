@@ -1,97 +1,65 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'screens/pokemon_screen.dart';
+import 'screens/dog_screen.dart';
 
 void main() {
-  runApp(PokemonApp());
+  runApp(MyApp());
 }
 
-class PokemonApp extends StatelessWidget {
+class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Pokémon API',
-      theme: ThemeData(primarySwatch: Colors.blue),
-      home: PokemonList(),
+      title: 'PokeDog App',
+      theme: ThemeData(
+        primarySwatch: Colors.indigo,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
+      ),
+      home: HomeScreen(),
     );
   }
 }
 
-class PokemonList extends StatefulWidget {
+class HomeScreen extends StatefulWidget {
   @override
-  _PokemonListState createState() => _PokemonListState();
+  _HomeScreenState createState() => _HomeScreenState();
 }
 
-class _PokemonListState extends State<PokemonList> {
-  List<Map<String, dynamic>> _pokemonList = [];
-  bool _isLoading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    fetchPokemon();
-  }
-
-  Future<void> fetchPokemon() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    final url = Uri.parse('https://pokeapi.co/api/v2/pokemon?limit=50');
-    try {
-      final response = await http.get(url);
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final List results = data['results'];
-
-        List<Map<String, dynamic>> pokemonWithImages = [];
-
-        for (var pokemon in results) {
-          final detailsResponse = await http.get(Uri.parse(pokemon['url']));
-          if (detailsResponse.statusCode == 200) {
-            final detailsData = json.decode(detailsResponse.body);
-            pokemonWithImages.add({
-              'name': pokemon['name'],
-              'image': detailsData['sprites']['front_default'],
-            });
-          }
-        }
-
-        setState(() {
-          _pokemonList = pokemonWithImages;
-          _isLoading = false;
-        });
-      } else {
-        throw Exception('Error al cargar los Pokémon.');
-      }
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      print('Error: $e');
-    }
-  }
+class _HomeScreenState extends State<HomeScreen> {
+  int _currentIndex = 0;
+  final List<Widget> _screens = [
+    PokemonScreen(),
+    DogScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Lista de Pokémon'),
+        title: Text(_currentIndex == 0 ? 'Pokédex' : 'Dog Gallery'),
       ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              itemCount: _pokemonList.length,
-              itemBuilder: (context, index) {
-                final pokemon = _pokemonList[index];
-                return ListTile(
-                  leading: pokemon['image'] != null
-                      ? Image.network(pokemon['image'])
-                      : Icon(Icons.image_not_supported),
-                  title: Text(pokemon['name']),
-                );
-              },
-            ),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+        },
+        items: [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.catching_pokemon),
+            label: 'Pokémon',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.pets),
+            label: 'Dogs',
+          ),
+        ],
+      ),
     );
   }
 }
